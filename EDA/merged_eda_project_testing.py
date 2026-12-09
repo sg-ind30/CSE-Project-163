@@ -14,7 +14,7 @@ import os
 
 import pandas as pd
 
-from merged_eda_project_2 import (
+from EDA.merged_eda_project_2 import (
     # NHIS 2023
     filter_diabetes,
     clean_data,
@@ -476,3 +476,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

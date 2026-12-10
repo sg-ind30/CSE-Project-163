@@ -35,11 +35,11 @@ if str(PROJECT_ROOT) not in sys.path:
 
 
 RQ1_INCOME_ORDER = [
-    'Poor/Negative',
-    'Near Poor',
-    'Low Income',
-    'Middle Income',
-    'High Income'
+    "Poor/Negative",
+    "Near Poor",
+    "Low Income",
+    "Middle Income",
+    "High Income",
 ]
 
 
@@ -52,15 +52,13 @@ def prepare_rq1_data(data: pd.DataFrame) -> pd.DataFrame:
     """
     from EDA.merged_eda_project_2 import add_income_labels
 
-    cols = ['DUPERSID', 'POVCAT24', 'TOTEXP24', 'TOTSLF24', 'PERWT24F']
+    cols = ["DUPERSID", "POVCAT24", "TOTEXP24", "TOTSLF24", "PERWT24F"]
     df = data[cols].dropna().copy()
-    df = df[(df['TOTEXP24'] >= 0) & (df['TOTSLF24'] >= 0)]
+    df = df[(df["TOTEXP24"] >= 0) & (df["TOTSLF24"] >= 0)]
     df = add_income_labels(df)
 
-    df['OOP_Share'] = np.where(
-        df['TOTEXP24'] > 0,
-        df['TOTSLF24'] / df['TOTEXP24'],
-        np.nan
+    df["OOP_Share"] = np.where(
+        df["TOTEXP24"] > 0, df["TOTSLF24"] / df["TOTEXP24"], np.nan
     )
     return df
 
@@ -71,7 +69,7 @@ def compute_weighted_mean(values: pd.Series, weights: pd.Series) -> float:
     """
     valid = values.notna() & weights.notna()
     if valid.sum() == 0:
-        return float('nan')
+        return float("nan")
     return float(np.average(values[valid], weights=weights[valid]))
 
 
@@ -83,30 +81,33 @@ def summarize_expenditures_by_income(df: pd.DataFrame) -> pd.DataFrame:
     """
     rows = []
     for category in RQ1_INCOME_ORDER:
-        sub = df[df['Income Category'] == category]
-        pos = sub[sub['TOTEXP24'] > 0]
+        sub = df[df["Income Category"] == category]
+        pos = sub[sub["TOTEXP24"] > 0]
 
-        rows.append({
-            'Income Category': category,
-            'Sample Size (n)': len(sub),
-            'Mean Total Exp ($)': sub['TOTEXP24'].mean(),
-            'Weighted Mean Total Exp ($)': compute_weighted_mean(
-                sub['TOTEXP24'], sub['PERWT24F']
-            ),
-            'Median Total Exp ($)': sub['TOTEXP24'].median(),
-            'Mean OOP Exp ($)': sub['TOTSLF24'].mean(),
-            'Weighted Mean OOP Exp ($)': compute_weighted_mean(
-                sub['TOTSLF24'], sub['PERWT24F']
-            ),
-            'Median OOP Exp ($)': sub['TOTSLF24'].median(),
-            'Mean OOP Share (%)': pos['OOP_Share'].mean() * 100,
-            'Weighted OOP Share (%)': (
-                compute_weighted_mean(pos['OOP_Share'], pos['PERWT24F']) * 100
-            )
-        })
+        rows.append(
+            {
+                "Income Category": category,
+                "Sample Size (n)": len(sub),
+                "Mean Total Exp ($)": sub["TOTEXP24"].mean(),
+                "Weighted Mean Total Exp ($)": compute_weighted_mean(
+                    sub["TOTEXP24"], sub["PERWT24F"]
+                ),
+                "Median Total Exp ($)": sub["TOTEXP24"].median(),
+                "Mean OOP Exp ($)": sub["TOTSLF24"].mean(),
+                "Weighted Mean OOP Exp ($)": compute_weighted_mean(
+                    sub["TOTSLF24"], sub["PERWT24F"]
+                ),
+                "Median OOP Exp ($)": sub["TOTSLF24"].median(),
+                "Mean OOP Share (%)": pos["OOP_Share"].mean() * 100,
+                "Weighted OOP Share (%)": (
+                    compute_weighted_mean(pos["OOP_Share"], pos["PERWT24F"])
+                    * 100
+                ),
+            }
+        )
 
     summary = pd.DataFrame(rows)
-    print('\n--- RQ1: ANNUAL EXPENDITURES BY INCOME GROUP ---')
+    print("\n--- RQ1: ANNUAL EXPENDITURES BY INCOME GROUP ---")
     print(summary.round(2).to_string(index=False))
     return summary
 
@@ -118,36 +119,36 @@ def run_rq1_hypothesis_tests(df: pd.DataFrame) -> dict[str, dict[str, float]]:
     Mann-Whitney U post-hoc tests with Bonferroni correction when significant.
     """
     metrics = {
-        'Total Expenditures (TOTEXP24)': 'TOTEXP24',
-        'Out-of-Pocket Expenditures (TOTSLF24)': 'TOTSLF24',
-        'Out-of-Pocket Share (Positive Spenders)': 'OOP_Share'
+        "Total Expenditures (TOTEXP24)": "TOTEXP24",
+        "Out-of-Pocket Expenditures (TOTSLF24)": "TOTSLF24",
+        "Out-of-Pocket Share (Positive Spenders)": "OOP_Share",
     }
     results = {}
 
     for label, col in metrics.items():
         groups = [
-            df.loc[df['Income Category'] == cat, col].dropna().values
+            df.loc[df["Income Category"] == cat, col].dropna().values
             for cat in RQ1_INCOME_ORDER
         ]
         stat, p_val = kruskal(*groups)
-        results[col] = {'kruskal_stat': float(stat), 'p_value': float(p_val)}
+        results[col] = {"kruskal_stat": float(stat), "p_value": float(p_val)}
 
-        print(f'\n--- Kruskal-Wallis Test: {label} ---')
-        print(f'H-statistic = {stat:.4f}, p-value = {p_val:.4e}')
+        print(f"\n--- Kruskal-Wallis Test: {label} ---")
+        print(f"H-statistic = {stat:.4f}, p-value = {p_val:.4e}")
 
         if p_val < 0.05:
             pairs = list(combinations(RQ1_INCOME_ORDER, 2))
             alpha_corr = 0.05 / len(pairs)
             print(
-                'Post-hoc Mann-Whitney U '
-                f'(Bonferroni alpha = {alpha_corr:.4f}):'
+                "Post-hoc Mann-Whitney U "
+                f"(Bonferroni alpha = {alpha_corr:.4f}):"
             )
             for cat1, cat2 in pairs:
-                g1 = df.loc[df['Income Category'] == cat1, col].dropna()
-                g2 = df.loc[df['Income Category'] == cat2, col].dropna()
-                _, pair_p = mannwhitneyu(g1, g2, alternative='two-sided')
-                sig = '*' if pair_p < alpha_corr else 'ns'
-                print(f'  {cat1} vs. {cat2}: p = {pair_p:.4e} ({sig})')
+                g1 = df.loc[df["Income Category"] == cat1, col].dropna()
+                g2 = df.loc[df["Income Category"] == cat2, col].dropna()
+                _, pair_p = mannwhitneyu(g1, g2, alternative="two-sided")
+                sig = "*" if pair_p < alpha_corr else "ns"
+                print(f"  {cat1} vs. {cat2}: p = {pair_p:.4e} ({sig})")
 
     return results
 
@@ -159,36 +160,38 @@ def plot_rq1_expenditure_bars(summary: pd.DataFrame, output_path: str) -> None:
     income categories.
     """
     melted = summary.melt(
-        id_vars='Income Category',
+        id_vars="Income Category",
         value_vars=[
-            'Weighted Mean Total Exp ($)',
-            'Weighted Mean OOP Exp ($)'
+            "Weighted Mean Total Exp ($)",
+            "Weighted Mean OOP Exp ($)",
         ],
-        var_name='Expenditure Type',
-        value_name='Amount ($)'
+        var_name="Expenditure Type",
+        value_name="Amount ($)",
     )
-    melted['Expenditure Type'] = melted['Expenditure Type'].replace({
-        'Weighted Mean Total Exp ($)': 'Total Healthcare Expenditure',
-        'Weighted Mean OOP Exp ($)': 'Out-of-Pocket Expenditure'
-    })
+    melted["Expenditure Type"] = melted["Expenditure Type"].replace(
+        {
+            "Weighted Mean Total Exp ($)": "Total Healthcare Expenditure",
+            "Weighted Mean OOP Exp ($)": "Out-of-Pocket Expenditure",
+        }
+    )
 
     plt.figure(figsize=(10, 6))
     sns.barplot(
         data=melted,
-        x='Income Category',
-        y='Amount ($)',
-        hue='Expenditure Type',
+        x="Income Category",
+        y="Amount ($)",
+        hue="Expenditure Type",
         order=RQ1_INCOME_ORDER,
-        palette=['#2b5c8f', '#d95f02']
+        palette=["#2b5c8f", "#d95f02"],
     )
     plt.title(
-        'Weighted Mean Annual Healthcare Expenditures by Income Group '
-        '(2024 MEPS)'
+        "Weighted Mean Annual Healthcare Expenditures by Income Group "
+        "(2024 MEPS)"
     )
-    plt.xlabel('Family Income Relative to Federal Poverty Level')
-    plt.ylabel('Weighted Mean Annual Expenditure ($)')
+    plt.xlabel("Family Income Relative to Federal Poverty Level")
+    plt.ylabel("Weighted Mean Annual Expenditure ($)")
     plt.xticks(rotation=15)
-    plt.legend(title='Spending Metric')
+    plt.legend(title="Spending Metric")
     plt.tight_layout()
     plt.savefig(output_path, dpi=300)
     plt.close()
@@ -200,25 +203,25 @@ def plot_rq1_oop_boxplot(df: pd.DataFrame, output_path: str) -> None:
     out-of-pocket healthcare expenditures across income groups (excluding
     extreme upper outliers above the 95th percentile for visual clarity).
     """
-    upper_cap = df['TOTSLF24'].quantile(0.95)
-    trimmed = df[df['TOTSLF24'] <= upper_cap]
+    upper_cap = df["TOTSLF24"].quantile(0.95)
+    trimmed = df[df["TOTSLF24"] <= upper_cap]
 
     plt.figure(figsize=(10, 6))
     sns.boxplot(
         data=trimmed,
-        x='Income Category',
-        y='TOTSLF24',
+        x="Income Category",
+        y="TOTSLF24",
         order=RQ1_INCOME_ORDER,
-        palette='Blues',
-        hue='Income Category',
-        legend=False
+        palette="Blues",
+        hue="Income Category",
+        legend=False,
     )
     plt.title(
-        'Distribution of Annual Out-of-Pocket Healthcare Expenditures '
-        'by Income Group (2024 MEPS)'
+        "Distribution of Annual Out-of-Pocket Healthcare Expenditures "
+        "by Income Group (2024 MEPS)"
     )
-    plt.xlabel('Family Income Relative to Federal Poverty Level')
-    plt.ylabel('Annual Out-of-Pocket Expenditure ($)')
+    plt.xlabel("Family Income Relative to Federal Poverty Level")
+    plt.ylabel("Annual Out-of-Pocket Expenditure ($)")
     plt.xticks(rotation=15)
     plt.tight_layout()
     plt.savefig(output_path, dpi=300)
@@ -244,8 +247,8 @@ def run_rq1() -> None:
     summary = summarize_expenditures_by_income(rq1_df)
     run_rq1_hypothesis_tests(rq1_df)
 
-    plot_rq1_expenditure_bars(summary, 'rq1_expenditures_by_income.png')
-    plot_rq1_oop_boxplot(rq1_df, 'rq1_oop_boxplot_by_income.png')
+    plot_rq1_expenditure_bars(summary, "rq1_expenditures_by_income.png")
+    plot_rq1_oop_boxplot(rq1_df, "rq1_oop_boxplot_by_income.png")
 
 
 # Research Questions 2 and 3
@@ -272,11 +275,7 @@ def analyze_rq2(merged):
 
     data = add_insurance_labels(merged)
 
-    insurance_order = [
-        "Private",
-        "Public Only",
-        "Uninsured"
-    ]
+    insurance_order = ["Private", "Public Only", "Uninsured"]
 
     print("\nRQ2: Prescription Spending by Insurance")
     print("---------------------------------------")
@@ -291,10 +290,7 @@ def analyze_rq2(merged):
     print(summary)
 
     groups = [
-        data.loc[
-            data["Insurance"] == insurance,
-            "RXSLF24"
-        ].dropna()
+        data.loc[data["Insurance"] == insurance, "RXSLF24"].dropna()
         for insurance in insurance_order
     ]
 
@@ -332,51 +328,33 @@ def rq2_posthoc(merged):
     comparisons = [
         ("Private", "Public Only"),
         ("Private", "Uninsured"),
-        ("Public Only", "Uninsured")
+        ("Public Only", "Uninsured"),
     ]
 
     print("\nRQ2 Pairwise Post-Hoc Comparisons")
     print("--------------------------------")
 
     for group1, group2 in comparisons:
-        values1 = data.loc[
-            data["Insurance"] == group1,
-            "RXSLF24"
-        ].dropna()
+        values1 = data.loc[data["Insurance"] == group1, "RXSLF24"].dropna()
 
-        values2 = data.loc[
-            data["Insurance"] == group2,
-            "RXSLF24"
-        ].dropna()
+        values2 = data.loc[data["Insurance"] == group2, "RXSLF24"].dropna()
 
         statistic, p_value = mannwhitneyu(
-            values1,
-            values2,
-            alternative="two-sided"
+            values1, values2, alternative="two-sided"
         )
 
-        adjusted_p = min(
-            p_value * 3,
-            1.0
-        )
+        adjusted_p = min(p_value * 3, 1.0)
 
         print(f"\n{group1} vs. {group2}")
         print("U statistic:", statistic)
         print("Raw p-value:", p_value)
-        print(
-            "Bonferroni-adjusted p-value:",
-            adjusted_p
-        )
+        print("Bonferroni-adjusted p-value:", adjusted_p)
 
         if adjusted_p < 0.05:
-            print(
-                "Conclusion: Significant after "
-                "Bonferroni correction."
-            )
+            print("Conclusion: Significant after " "Bonferroni correction.")
         else:
             print(
-                "Conclusion: Not significant after "
-                "Bonferroni correction."
+                "Conclusion: Not significant after " "Bonferroni correction."
             )
 
 
@@ -392,47 +370,26 @@ def plot_rq2_boxplot(merged):
 
     data = add_insurance_labels(merged)
 
-    insurance_order = [
-        "Private",
-        "Public Only",
-        "Uninsured"
-    ]
+    insurance_order = ["Private", "Public Only", "Uninsured"]
 
     groups = [
-        data.loc[
-            data["Insurance"] == insurance,
-            "RXSLF24"
-        ].dropna()
+        data.loc[data["Insurance"] == insurance, "RXSLF24"].dropna()
         for insurance in insurance_order
     ]
 
     plt.figure(figsize=(8, 5))
 
-    plt.boxplot(
-        groups,
-        tick_labels=insurance_order,
-        showfliers=False
-    )
+    plt.boxplot(groups, tick_labels=insurance_order, showfliers=False)
 
-    plt.title(
-        "Out-of-Pocket Prescription Spending "
-        "by Insurance Coverage"
-    )
+    plt.title("Out-of-Pocket Prescription Spending " "by Insurance Coverage")
 
-    plt.xlabel(
-        "Insurance Coverage"
-    )
+    plt.xlabel("Insurance Coverage")
 
-    plt.ylabel(
-        "Annual Out-of-Pocket Prescription Spending ($)"
-    )
+    plt.ylabel("Annual Out-of-Pocket Prescription Spending ($)")
 
     plt.tight_layout()
 
-    plt.savefig(
-        "rq2_prescription_spending_boxplot.png",
-        dpi=300
-    )
+    plt.savefig("rq2_prescription_spending_boxplot.png", dpi=300)
 
     plt.close()
 
@@ -446,18 +403,11 @@ def analyze_rq3(data, income_col, outcomes, year):
     print("----------------")
 
     for outcome in outcomes:
-        valid = data[
-            [income_col, outcome]
-        ].dropna()
+        valid = data[[income_col, outcome]].dropna()
 
-        table = pd.crosstab(
-            valid[income_col],
-            valid[outcome]
-        )
+        table = pd.crosstab(valid[income_col], valid[outcome])
 
-        chi2, p_value, dof, expected = (
-            chi2_contingency(table)
-        )
+        chi2, p_value, dof, expected = chi2_contingency(table)
 
         print(f"\nOutcome: {outcome}")
 
@@ -468,10 +418,7 @@ def analyze_rq3(data, income_col, outcomes, year):
         print("Degrees of Freedom:", dof)
         print("P-value:", p_value)
 
-        print(
-            "Minimum Expected Frequency:",
-            expected.min()
-        )
+        print("Minimum Expected Frequency:", expected.min())
 
         if p_value < 0.05:
             print(
@@ -487,12 +434,7 @@ def analyze_rq3(data, income_col, outcomes, year):
             )
 
 
-def print_rq3_percentages(
-    data,
-    income_col,
-    outcomes,
-    year
-):
+def print_rq3_percentages(data, income_col, outcomes, year):
     """
     Prints the percentage of adults reporting each
     healthcare affordability barrier by income group.
@@ -504,32 +446,19 @@ def print_rq3_percentages(
 
     for outcome in outcomes:
         percentages = (
-            data.groupby(
-                income_col,
-                observed=True
-            )[outcome]
-            .mean()
-            * 100
+            data.groupby(income_col, observed=True)[outcome].mean() * 100
         )
 
         print(f"\n{outcome}:")
         print(percentages)
 
 
-def calculate_odds_ratios(
-    data,
-    income_col,
-    outcome_col,
-    high_group,
-    year
-):
+def calculate_odds_ratios(data, income_col, outcome_col, high_group, year):
     """
     Calculates odds ratios and 95% confidence intervals
     for each income group compared with the high-income group.
     """
-    valid_data = data[
-        [income_col, outcome_col]
-    ].dropna()
+    valid_data = data[[income_col, outcome_col]].dropna()
 
     groups = [
         group
@@ -537,36 +466,22 @@ def calculate_odds_ratios(
         if group != high_group
     ]
 
-    high = valid_data[
-        valid_data[income_col] == high_group
-    ]
+    high = valid_data[valid_data[income_col] == high_group]
 
-    print(
-        f"\nNHIS {year}: Odds Ratios for {outcome_col}"
-    )
+    print(f"\nNHIS {year}: Odds Ratios for {outcome_col}")
 
     print("----------------------------------------")
 
     for group in groups:
-        current = valid_data[
-            valid_data[income_col] == group
-        ]
+        current = valid_data[valid_data[income_col] == group]
 
-        a = (
-            current[outcome_col] == 1
-        ).sum()
+        a = (current[outcome_col] == 1).sum()
 
-        b = (
-            current[outcome_col] == 0
-        ).sum()
+        b = (current[outcome_col] == 0).sum()
 
-        c = (
-            high[outcome_col] == 1
-        ).sum()
+        c = (high[outcome_col] == 1).sum()
 
-        d = (
-            high[outcome_col] == 0
-        ).sum()
+        d = (high[outcome_col] == 0).sum()
 
         # Continuity correction only if a cell is zero
         if 0 in [a, b, c, d]:
@@ -575,44 +490,19 @@ def calculate_odds_ratios(
             c += 0.5
             d += 0.5
 
-        odds_ratio = (
-            a * d
-        ) / (
-            b * c
-        )
+        odds_ratio = (a * d) / (b * c)
 
-        standard_error = math.sqrt(
-            (1 / a)
-            + (1 / b)
-            + (1 / c)
-            + (1 / d)
-        )
+        standard_error = math.sqrt((1 / a) + (1 / b) + (1 / c) + (1 / d))
 
-        lower = math.exp(
-            math.log(odds_ratio)
-            - 1.96 * standard_error
-        )
+        lower = math.exp(math.log(odds_ratio) - 1.96 * standard_error)
 
-        upper = math.exp(
-            math.log(odds_ratio)
-            + 1.96 * standard_error
-        )
+        upper = math.exp(math.log(odds_ratio) + 1.96 * standard_error)
 
-        print(
-            f"\n{group} vs. {high_group}"
-        )
+        print(f"\n{group} vs. {high_group}")
 
-        print(
-            "Odds Ratio:",
-            odds_ratio
-        )
+        print("Odds Ratio:", odds_ratio)
 
-        print(
-            "95% CI:",
-            lower,
-            "to",
-            upper
-        )
+        print("95% CI:", lower, "to", upper)
 
 
 def plot_rq3_2023(data):
@@ -620,27 +510,18 @@ def plot_rq3_2023(data):
     Creates a grouped bar chart showing delayed and forgone
     medical care by income group for NHIS 2023.
     """
-    income_order = [
-        "Poor",
-        "Low",
-        "Middle",
-        "High"
-    ]
+    income_order = ["Poor", "Low", "Middle", "High"]
 
     summary = (
-        data.groupby(
-            "Income_Group",
-            observed=True
-        )[["Delayed_Care", "Forgone_Care"]]
+        data.groupby("Income_Group", observed=True)[
+            ["Delayed_Care", "Forgone_Care"]
+        ]
         .mean()
         .reindex(income_order)
         * 100
     )
 
-    ax = summary.plot(
-        kind="bar",
-        figsize=(8, 5)
-    )
+    ax = summary.plot(kind="bar", figsize=(8, 5))
 
     ax.set_title(
         "Cost-Related Delayed and Forgone Medical Care "
@@ -650,20 +531,12 @@ def plot_rq3_2023(data):
     ax.set_xlabel("Income Group")
     ax.set_ylabel("Adults Reporting Barrier (%)")
 
-    ax.legend(
-        [
-            "Delayed Care",
-            "Forgone Care"
-        ]
-    )
+    ax.legend(["Delayed Care", "Forgone Care"])
 
     plt.xticks(rotation=0)
     plt.tight_layout()
 
-    plt.savefig(
-        "rq3_2023_income_barriers.png",
-        dpi=300
-    )
+    plt.savefig("rq3_2023_income_barriers.png", dpi=300)
 
     plt.close()
 
@@ -682,50 +555,25 @@ def run_rq2_rq3():
 
     # RQ2: MEPS
 
-    h255 = pd.read_csv(
-        RQ2_H255_FILE
-    )
+    h255 = pd.read_csv(RQ2_H255_FILE)
 
-    h256 = pd.read_csv(
-        RQ2_H256_FILE
-    )
+    h256 = pd.read_csv(RQ2_H256_FILE)
 
-    merged = create_merged_dataset(
-        h255,
-        h256
-    )
+    merged = create_merged_dataset(h255, h256)
 
-    analyze_rq2(
-        merged
-    )
+    analyze_rq2(merged)
 
-    rq2_posthoc(
-        merged
-    )
+    rq2_posthoc(merged)
 
-    plot_rq2_boxplot(
-        merged
-    )
+    plot_rq2_boxplot(merged)
 
     # RQ3: NHIS 2022
 
-    nhis22 = pd.read_csv(
-        NHIS22_FILE
-    )
+    nhis22 = pd.read_csv(NHIS22_FILE)
 
-    nhis22 = clean_nhis_data(
-        nhis22
-    )
+    nhis22 = clean_nhis_data(nhis22)
 
-    analyze_rq3(
-        nhis22,
-        "INCOME_GROUP",
-        [
-            "MEDDL12M_A",
-            "MEDNG12M_A"
-        ],
-        2022
-    )
+    analyze_rq3(nhis22, "INCOME_GROUP", ["MEDDL12M_A", "MEDNG12M_A"], 2022)
 
     # Create binary variables while preserving missing values.
     # 1 = reported barrier
@@ -734,36 +582,16 @@ def run_rq2_rq3():
 
     nhis22_binary = nhis22.copy()
 
-    nhis22_binary[
-        "Delayed_Care"
-    ] = nhis22_binary[
-        "MEDDL12M_A"
-    ].map(
-        {
-            1.0: 1.0,
-            2.0: 0.0
-        }
+    nhis22_binary["Delayed_Care"] = nhis22_binary["MEDDL12M_A"].map(
+        {1.0: 1.0, 2.0: 0.0}
     )
 
-    nhis22_binary[
-        "Forgone_Care"
-    ] = nhis22_binary[
-        "MEDNG12M_A"
-    ].map(
-        {
-            1.0: 1.0,
-            2.0: 0.0
-        }
+    nhis22_binary["Forgone_Care"] = nhis22_binary["MEDNG12M_A"].map(
+        {1.0: 1.0, 2.0: 0.0}
     )
 
     print_rq3_percentages(
-        nhis22_binary,
-        "INCOME_GROUP",
-        [
-            "Delayed_Care",
-            "Forgone_Care"
-        ],
-        2022
+        nhis22_binary, "INCOME_GROUP", ["Delayed_Care", "Forgone_Care"], 2022
     )
 
     calculate_odds_ratios(
@@ -771,7 +599,7 @@ def run_rq2_rq3():
         "INCOME_GROUP",
         "Delayed_Care",
         "High Income (400%+)",
-        2022
+        2022,
     )
 
     calculate_odds_ratios(
@@ -779,62 +607,28 @@ def run_rq2_rq3():
         "INCOME_GROUP",
         "Forgone_Care",
         "High Income (400%+)",
-        2022
+        2022,
     )
 
     # RQ3: NHIS 2023
 
-    nhis23 = pd.read_csv(
-        NHIS23_FILE
-    )
+    nhis23 = pd.read_csv(NHIS23_FILE)
 
-    nhis23 = filter_diabetes(
-        nhis23
-    )
+    nhis23 = filter_diabetes(nhis23)
 
-    nhis23 = clean_data(
-        nhis23
-    )
+    nhis23 = clean_data(nhis23)
 
-    nhis23 = categorize_data(
-        nhis23
-    )
+    nhis23 = categorize_data(nhis23)
 
-    analyze_rq3(
-        nhis23,
-        "Income_Group",
-        [
-            "Delayed_Care",
-            "Forgone_Care"
-        ],
-        2023
-    )
+    analyze_rq3(nhis23, "Income_Group", ["Delayed_Care", "Forgone_Care"], 2023)
 
     print_rq3_percentages(
-        nhis23,
-        "Income_Group",
-        [
-            "Delayed_Care",
-            "Forgone_Care"
-        ],
-        2023
+        nhis23, "Income_Group", ["Delayed_Care", "Forgone_Care"], 2023
     )
 
-    calculate_odds_ratios(
-        nhis23,
-        "Income_Group",
-        "Delayed_Care",
-        "High",
-        2023
-    )
+    calculate_odds_ratios(nhis23, "Income_Group", "Delayed_Care", "High", 2023)
 
-    calculate_odds_ratios(
-        nhis23,
-        "Income_Group",
-        "Forgone_Care",
-        "High",
-        2023
-    )
+    calculate_odds_ratios(nhis23, "Income_Group", "Forgone_Care", "High", 2023)
     plot_rq3_2023(nhis23)
 
 

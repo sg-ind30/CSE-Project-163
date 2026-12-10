@@ -5,8 +5,8 @@ Autumn 2026
 Final Project - Research Questions 1 through 4 Testing
 
 Tests RQ.py using small synthetic DataFrames.
-Run python Testing/RQ_Testing.py or python -m Testing.RQ_Testing
-from the repository root. Direct execution also works from other folders.
+Run python Testing/RQ_Testing.py from the repository root, or run the
+file directly from any folder (e.g. VS Code Code Runner).
 No MEPS or NHIS datasets are read. RQ1 and RQ2 use the actual labeling
 helpers from EDA/merged_eda_project_2.py.
 Plot tests run in a temporary directory and leave real figures untouched.
@@ -25,12 +25,12 @@ import numpy as np
 import pandas as pd
 from scipy.stats import kruskal
 
-# Support direct execution from Code Runner or another working directory.
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.insert(0, str(PROJECT_ROOT))
+# Make RQ_Final/RQ.py importable no matter where this file is run from.
+RQ_DIR = Path(__file__).resolve().parents[1] / "RQ_Final"
+if str(RQ_DIR) not in sys.path:
+    sys.path.insert(0, str(RQ_DIR))
 
-from RQ_Final.RQ import (  # noqa: E402
+from RQ import (  # noqa: E402
     analyze_rq2,
     analyze_rq3,
     calculate_odds_ratios,

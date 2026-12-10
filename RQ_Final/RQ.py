@@ -5,12 +5,14 @@ Autumn 2026
 Final Project - Research Questions 1 through 4
 
 Preserves each analysis's original calculations, data sources, and plots.
-Run with python merged_final_analysis.py. Importing does not load data.
-RQ1 needs eda.py; RQ2 and RQ3 need merged_eda_project_2.py.
+Run with python RQ.py. Importing does not load data.
+RQ1-RQ3 use helpers from EDA/merged_eda_project_2.py.
 """
 
 import math
 from itertools import combinations
+from pathlib import Path
+import sys
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -19,6 +21,14 @@ import seaborn as sns
 from scipy.stats import chi2_contingency, kruskal, mannwhitneyu
 from statsmodels.formula.api import ols
 from statsmodels.stats.anova import anova_lm
+
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+DATASETS_DIR = PROJECT_ROOT / "datasets"
+
+# Support direct execution from VS Code or another working directory.
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
 
 # Research Question 1
@@ -40,7 +50,7 @@ def prepare_rq1_data(data: pd.DataFrame) -> pd.DataFrame:
     income values, and computing the out-of-pocket expenditure share for
     individuals with positive total expenditures.
     """
-    from eda import add_income_labels
+    from EDA.merged_eda_project_2 import add_income_labels
 
     cols = ['DUPERSID', 'POVCAT24', 'TOTEXP24', 'TOTSLF24', 'PERWT24F']
     df = data[cols].dropna().copy()
@@ -220,14 +230,14 @@ def run_rq1() -> None:
     Loads and merges MEPS HC-255 and HC-256 datasets, runs summary statistics
     and hypothesis tests for Research Question 1, and saves plots.
     """
-    from eda import (
+    from EDA.merged_eda_project_2 import (
         H255_FILE,
         H256_FILE,
         create_merged_dataset,
     )
 
-    h255 = pd.read_csv(H255_FILE)
-    h256 = pd.read_csv(H256_FILE)
+    h255 = pd.read_csv(PROJECT_ROOT / H255_FILE)
+    h256 = pd.read_csv(PROJECT_ROOT / H256_FILE)
     merged = create_merged_dataset(h255, h256)
 
     rq1_df = prepare_rq1_data(merged)
@@ -241,16 +251,16 @@ def run_rq1() -> None:
 # Research Questions 2 and 3
 
 
-RQ2_H255_FILE = "H255.csv"
+RQ2_H255_FILE = DATASETS_DIR / "H255.csv"
 
 
-RQ2_H256_FILE = "h256.csv"
+RQ2_H256_FILE = DATASETS_DIR / "h256.csv"
 
 
-NHIS22_FILE = "adult22.csv"
+NHIS22_FILE = DATASETS_DIR / "adult22.csv"
 
 
-NHIS23_FILE = "adult23.csv"
+NHIS23_FILE = DATASETS_DIR / "adult23.csv"
 
 
 def analyze_rq2(merged):
@@ -258,7 +268,7 @@ def analyze_rq2(merged):
     Analyzes whether out-of-pocket prescription spending
     differs across insurance groups.
     """
-    from merged_eda_project_2 import add_insurance_labels
+    from EDA.merged_eda_project_2 import add_insurance_labels
 
     data = add_insurance_labels(merged)
 
@@ -315,7 +325,7 @@ def rq2_posthoc(merged):
     Bonferroni correction is applied because three pairwise
     comparisons are performed.
     """
-    from merged_eda_project_2 import add_insurance_labels
+    from EDA.merged_eda_project_2 import add_insurance_labels
 
     data = add_insurance_labels(merged)
 
@@ -378,7 +388,7 @@ def plot_rq2_boxplot(merged):
     Outliers are hidden from the visualization for readability,
     but remain included in the statistical analysis.
     """
-    from merged_eda_project_2 import add_insurance_labels
+    from EDA.merged_eda_project_2 import add_insurance_labels
 
     data = add_insurance_labels(merged)
 
@@ -662,7 +672,7 @@ def run_rq2_rq3():
     """
     Runs final analyses for Research Questions 2 and 3.
     """
-    from merged_eda_project_2 import (
+    from EDA.merged_eda_project_2 import (
         categorize_data,
         clean_data,
         clean_nhis_data,
@@ -831,10 +841,10 @@ def run_rq2_rq3():
 # Research Question 4
 
 
-CONDITIONS_FILE = "../datasets/H255.xlsx"
+CONDITIONS_FILE = DATASETS_DIR / "H255.xlsx"
 
 
-PATIENTS_FILE = "../datasets/H256.xlsx"
+PATIENTS_FILE = DATASETS_DIR / "h256.xlsx"
 
 
 DIABETES_CODES = ["E08", "E09", "E10", "E11", "E13"]

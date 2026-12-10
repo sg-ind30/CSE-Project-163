@@ -4,10 +4,10 @@ CSE 163
 Autumn 2026
 Final Project - Research Questions 1 through 4 Testing
 
-Tests merged_final_analysis.py using small synthetic DataFrames.
-Save beside merged_final_analysis.py and run python merged_testing.py.
-No MEPS or NHIS datasets are read. RQ1 and RQ2 still need the original
-eda.py and merged_eda_project_2.py labeling helpers used by the analysis.
+Tests RQ.py using small synthetic DataFrames.
+Save beside RQ.py and run python RQ_Testing.py.
+No MEPS or NHIS datasets are read. RQ1 and RQ2 use the actual labeling
+helpers from EDA/merged_eda_project_2.py.
 Plot tests run in a temporary directory and leave real figures untouched.
 """
 
@@ -22,25 +22,46 @@ import numpy as np
 import pandas as pd
 from scipy.stats import kruskal
 
-from merged_final_analysis import (
-    analyze_rq2,
-    analyze_rq3,
-    calculate_odds_ratios,
-    calculate_unweighted,
-    calculate_weighted,
-    categorize_patients,
-    compute_weighted_mean,
-    filter_conditions,
-    filter_patients,
-    merge_datasets,
-    plot_rq2_boxplot,
-    plot_rq3_2023,
-    prepare_rq1_data,
-    print_rq3_percentages,
-    rq2_posthoc,
-    run_rq1_hypothesis_tests,
-    summarize_expenditures_by_income,
-)
+if __package__:
+    from .RQ import (
+        analyze_rq2,
+        analyze_rq3,
+        calculate_odds_ratios,
+        calculate_unweighted,
+        calculate_weighted,
+        categorize_patients,
+        compute_weighted_mean,
+        filter_conditions,
+        filter_patients,
+        merge_datasets,
+        plot_rq2_boxplot,
+        plot_rq3_2023,
+        prepare_rq1_data,
+        print_rq3_percentages,
+        rq2_posthoc,
+        run_rq1_hypothesis_tests,
+        summarize_expenditures_by_income,
+    )
+else:
+    from RQ import (
+        analyze_rq2,
+        analyze_rq3,
+        calculate_odds_ratios,
+        calculate_unweighted,
+        calculate_weighted,
+        categorize_patients,
+        compute_weighted_mean,
+        filter_conditions,
+        filter_patients,
+        merge_datasets,
+        plot_rq2_boxplot,
+        plot_rq3_2023,
+        prepare_rq1_data,
+        print_rq3_percentages,
+        rq2_posthoc,
+        run_rq1_hypothesis_tests,
+        summarize_expenditures_by_income,
+    )
 
 
 def make_sample_meps_data() -> pd.DataFrame:
